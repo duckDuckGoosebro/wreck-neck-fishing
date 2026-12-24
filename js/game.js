@@ -82,7 +82,7 @@ function update(dt){ T+=dt;shake=Math.max(0,shake-dt*30);if(!G||paused)return;
  if(G.phase=='ready'){h.x=W/2+84;h.y=-120;if(ptr.touch&&!coarse)0}
  if(G.phase=='cast'){const k=Math.min(1,G.t/.75);h.x=W/2+84*(1-k);h.y=-190-Math.sin(k*Math.PI)*130+k*200;if(k>=1){G.phase='dive';G.t=0;h.y=10;h.x=W/2;ptr.moved=!ptr.touch&&ptr.moved;Snd.play('splash');Snd.under(true);Snd.mood='deep';bits(h.x,0,['#fff','#cfeef4'],22,380)}}
  if(G.phase=='dive'||G.phase=='reel'){
-  steer(dt);G.stun-=dt;const dr=G.dr=drilling();G.burst=Math.max(0,(G.burst||0)-dt);if(dr)G.fuel=Math.max(0,G.fuel-BURN*(G.phase=='reel'?1.6:1)*dt);
+  steer(dt);G.stun-=dt;const dr=G.dr=drilling();G.burst=Math.max(0,(G.burst||0)-dt);if(dr)G.fuel=Math.max(0,G.fuel-BURN*(G.phase=='reel'?.6:1)*dt);
   for(const e of G.ents){if(e.s){e.x+=e.dir*e.v*dt;const m=e.len*.5;if(e.x<LX+m){e.x=LX+m;e.dir=1}if(e.x>LX+LW-m){e.x=LX+LW-m;e.dir=-1}}else{e.x+=e.vx*dt;e.r+=dt*.4*(e.junk?1:0);if(e.x<LX+30||e.x>LX+LW-30)e.vx*=-1}}
   const near=G.ents.filter(e=>!e.gone&&Math.abs(e.y-h.y)<230&&hit(e));
   if(G.phase=='dive'){
@@ -96,8 +96,8 @@ function update(dt){ T+=dt;shake=Math.max(0,shake-dt*30);if(!G||paused)return;
    if(G.phase=='dive'&&h.y>=G.lim*PX){startReel(pick(SAY.bottom))}
   }else{
    const full=G.slots>=g.cap;if(full&&!G.wasFull){G.wasFull=1;talk(pick(SAY.full))}
-   h.y-=(full?Math.max(900,560*g.speed):340*(.55+g.speed*.45))*Math.min(1,.15+G.t*1.1)*(dr?0:1)*dt;
-   if(dr&&!G.held){G.held=1;pop(W/2,H*.4,"HOLDIN' THE LINE!",'#ffb040',34)}if(!dr)G.held=0;
+   h.y-=(full?Math.max(900,560*g.speed):340*(.55+g.speed*.45))*Math.min(1,.15+G.t*1.1)*(dr?.3:1)*dt;
+   if(dr&&!G.held){G.held=1;pop(W/2,H*.4,"SLOWIN' 'ER DOWN!",'#ffb040',34)}if(!dr)G.held=0;
    if(!full)for(const e of near){if(e.chest){takeChest(e);continue}if(e.cool>T)continue;if(dr&&e.s&&e.s.tough>g.barb){e.gone=1;bits(e.x,e.y,['#e0503a','#fff'],12);Snd.play('chop');continue}if(G.slots>=g.cap)break;if(e.junk){grab(e);continue}bite(e)}
    if(h.y<=0)startFling();
   }
@@ -221,7 +221,7 @@ function hud(){const p=G.phase,x0=Math.max(14,LX),w=Math.min(LW,W-28),top=14;
  if(p=='dive'||p=='reel'){const n=Math.max(0,Math.round(G.hook.y/PX));txt(ctx,n+' ft',W/2,top+26,48);
   bar(x0,top+58,w*.47,24,G.slots/G.g.cap,G.slots>=G.g.cap?'#ff6a3a':'#6ac04a',`STRINGER ${G.slots}/${G.g.cap}`);bar(x0+w*.53,top+58,w*.47,24,G.fuel/G.g.fuel,G.fuel<15?'#ff4a30':'#f0a020',`FUEL ${Math.ceil(G.fuel)}L${!G.vs&&S.cans?' +'+S.cans+(S.cans>1?' CANS':' CAN'):''}`);if(p=='dive')txt(ctx,'BUMPS LEFT: '+G.bumps,W/2,top+100,20,G.bumps?'#8ae0ff':'#ff9a80');
   if(ptr.touch&&(G.fuel>0||!G.vs&&S.cans>0&&!G.canned)){const b=drillBtn();ctx.globalAlpha=.85;P(ctx,drillId!=null?'#ffcf30':'#e8762a',ell(b.x,b.y,b.r,b.r),6);txt(ctx,'DRILL',b.x,b.y,28);ctx.globalAlpha=1}
-  if(!G.vs&&S.casts<3){const s=p=='dive'?(tiltOn()?'TILT to steer. DODGE everything!':ptr.touch?'DRAG to steer. DODGE everything!':'MOVE THE MOUSE to steer. DODGE everything!'):'NOW GRAB \'EM ALL!',q=tiltOn()?'TAP or HOLD anywhere to drill through':ptr.touch?'TAP or HOLD the DRILL to bust through':'Click or hold (or SPACE) to drill through';if(G.t<4){txt(ctx,s,W/2,H*.58,Math.min(32,W/23));txt(ctx,p=='dive'?q:'DRILL now to hang down there longer',W/2,H*.58+38,Math.min(24,W/24),'#ffe060')}}}
+  if(!G.vs&&S.casts<3){const s=p=='dive'?(tiltOn()?'TILT to steer. DODGE everything!':ptr.touch?'DRAG to steer. DODGE everything!':'MOVE THE MOUSE to steer. DODGE everything!'):'NOW GRAB \'EM ALL!',q=tiltOn()?'TAP or HOLD anywhere to drill through':ptr.touch?'TAP or HOLD the DRILL to bust through':'Click or hold (or SPACE) to drill through';if(G.t<4){txt(ctx,s,W/2,H*.58,Math.min(32,W/23));txt(ctx,p=='dive'?q:'DRILL to slow down and grab more',W/2,H*.58+38,Math.min(24,W/24),'#ffe060')}}}
  if(p=='ready'){if(tiltOn()){const w=200,y=H*.955;P(ctx,'#2a1c12',box(W/2-w/2,y-9,w,18,9),4);P(ctx,'#ffd040',ell(W/2+clamp(lean/20*S.set.tiltS,-1,1)*(w/2-10),y,13,13),4);txt(ctx,'TILT',W/2,y-26,20)}txt(ctx,G.area.name.toUpperCase(),W/2,top+76,Math.min(50,W/11),'#ffe060');txt(ctx,`String reaches ${G.lim} of ${G.area.depth} ft`,W/2,top+116,23);const q=1+Math.sin(T*5)*.04;ctx.save();ctx.translate(W/2,H*.86);ctx.scale(q,q);txt(ctx,ptr.touch?'TAP TO CAST!':'CLICK TO CAST!',0,0,54);ctx.restore()}
  if(p=='fling'){txt(ctx,money(G.money),W/2,top+30,54,'#ffe060');bar(W/2-130,top+66,260,24,G.yee,G.yeeT>0?'#ffcf30':'#d8562a',G.yeeT>0?'HOLD MY BEER! x2':'YEEHAW');if(G.combo>1)txt(ctx,G.combo+'x',W/2,top+124,44,'#7af0ff');
   if(!G.vs&&S.casts<3&&G.t<5){txt(ctx,ptr.touch?'SWIPE TO CHOP!':'HOLD CLICK AND SWIPE TO CHOP!',W/2,H*.5,Math.min(38,W/14));txt(ctx,'Dynamite burns your supper',W/2,H*.5+40,Math.min(24,W/21),'#ffb080')}}

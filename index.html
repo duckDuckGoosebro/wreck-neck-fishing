@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2a1c12">
+<title>Wreck Neck Fishing</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="game" aria-label="Wreck Neck Fishing game"></canvas>
+<div id="title" class="screen">
+  <h1><span>WRECK NECK</span><span class="b">FISHING</span></h1>
+  <p>Part ninja. Part catfish. All gut.</p>
+  <button id="play" class="big">GIT FISHIN'</button>
+  <div class="row"><button data-open="versus">2 to 4 Players</button><button data-open="how">How To Play</button></div>
+</div>
+<div id="camp" hidden>
+  <header><div id="cash" aria-live="polite"></div><button data-open="set" class="sq" aria-label="Settings">⚙</button></header>
+  <nav>
+    <button id="fish" class="big">GO FISHIN'<small id="where"></small></button>
+    <div class="grid">
+      <button data-open="map">Spots</button><button data-open="shop">Bait Shop</button><button data-open="boats">Boats</button><button data-open="campb">Build Camp</button>
+      <button data-open="wear">Dress Up</button><button data-open="book">Fish Book</button><button data-open="brags">Brags</button><button data-open="versus">Versus</button>
+    </div>
+  </nav>
+</div>
+<button id="pause" class="sq" hidden aria-label="Pause">II</button>
+<div id="modal" hidden><section role="dialog" aria-modal="true" aria-labelledby="mt"><div class="head"><h2 id="mt"></h2><span id="mcash"></span><button id="x" class="sq" aria-label="Close">✕</button></div><div id="mb"></div></section></div>
+<div id="toast" role="status"></div>
+<script src="js/data.js"></script><script src="js/art.js"></script><script src="js/audio.js"></script><script src="js/game.js"></script><script src="js/ui.js"></script>
+</body></html>

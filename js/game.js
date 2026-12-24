@@ -1,7 +1,7 @@
 // The fishin' itself: cast, dive, reel, chop.
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 let W=540,H=960,LX=0,LW=540,T=0,G=null,shake=0,paused=false;
-const NEW=()=>({v:1,money:0,earned:0,up:{line:0,cap:0,barb:0,blade:0,motor:0,drill:0,weight:0,bait:0},areas:['pond'],area:'pond',boats:['jon'],boat:'jon',camp:{},look:{camo:0,hair:0,hat:0,acc:0},wear:[],book:{},loot:{},brags:[],casts:0,chops:0,combo:0,deep:0,booms:0,pelicans:0,best:0,won:false,set:{music:.7,sound:.8,voice:false,tilt:false,shake:true}});
+const NEW=()=>({v:1,money:0,earned:0,up:{line:0,cap:0,barb:0,blade:0,motor:0,drill:0,weight:0,bait:0},areas:['pond'],area:'pond',boats:['jon'],boat:'jon',camp:{},look:{camo:0,hair:0,hat:0,acc:0},wear:[],book:{},loot:{},brags:[],casts:0,chops:0,combo:0,deep:0,booms:0,pelicans:0,ape:0,best:0,won:false,set:{music:.7,sound:.8,voice:false,tilt:false,shake:true}});
 let S=NEW();
 try{const o=JSON.parse(localStorage.getItem('wreckneck')||'null');if(o&&o.v==1){const n=NEW();S={...n,...o,up:{...n.up,...o.up},look:{...n.look,...o.look},set:{...n.set,...o.set}}}}catch(e){}
 function save(){try{localStorage.setItem('wreckneck',JSON.stringify(S))}catch(e){}}
@@ -17,7 +17,7 @@ const drillBtn=()=>({x:W-78,y:H-96,r:58});
 cv.addEventListener('pointerdown',e=>{Snd.start();ptr.touch=e.pointerType!='mouse';const[x,y]=toG(e);const b=drillBtn();
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(G&&(G.phase=='dive'||G.phase=='reel')&&ptr.touch&&(S.set.tilt||Math.hypot(x-b.x,y-b.y)<b.r+18)){drillId=e.pointerId;return}
- ptr.id=e.pointerId;ptr.x=ptr.px=x;ptr.y=ptr.py=y;ptr.down=true;ptr.moved=true;if(G&&G.phase=='ready')doCast();if(G&&G.phase=='fling')swipe(x-6,y,x+6,y);if(!G)campTap(x,y)});
+ ptr.id=e.pointerId;ptr.x=ptr.px=x;ptr.y=ptr.py=y;ptr.down=true;ptr.moved=true;if(G&&G.phase=='ready'&&!spotApe(x,y))doCast();if(G&&G.phase=='fling')swipe(x-6,y,x+6,y);if(!G)campTap(x,y)});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===drillId)return;if(ptr.touch&&e.pointerId!==ptr.id)return;const[x,y]=toG(e);if(ptr.down&&G&&G.phase=='fling')swipe(ptr.x,ptr.y,x,y);ptr.x=x;ptr.y=y;ptr.moved=true});
 const up=e=>{if(e.pointerId===drillId){drillId=null;return}ptr.down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -33,7 +33,7 @@ function gear(vs){ if(vs)return{line:99,cap:18,barb:3,blade:3,speed:1.7,fuel:3,s
 function startTrip(vs){
  const area=vs?AREAS.find(a=>a.id==vs.area):AREAS.find(a=>a.id==S.area),g=gear(vs),lim=Math.min(vs?Math.min(300,area.depth):g.line,area.depth);
  G={phase:'ready',vs,area,g,lim,t:0,cam:-H*.66,hook:{x:W/2,y:-90,vx:0},ents:[],caught:[],slots:0,fuel:g.fuel,bumps:g.bumps,money:0,air:[],bits:[],pops:[],pile:[],cols:Array(17).fill(0),newFish:[],loot:[],combo:0,best:0,yee:0,yeeT:0,gust:0,gustIn:5,say:null,sayT:0,slow:1,trail:[],foam:0,maxd:0,stun:0,chops:0,missed:0};
- seed=vs?vs.seed:Math.random()*1e9|0;genWater();talk(pick(SAY.cast));Snd.under(false);Snd.mood='camp';showPlay()}
+ seed=vs?vs.seed:Math.random()*1e9|0;genWater();if(!vs&&APE_AREAS.includes(area.id)&&Math.random()<.4)G.ape={x:W*.9};talk(pick(SAY.cast));Snd.under(false);Snd.mood='camp';showPlay()}
 let seed=1;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 function genWater(){const a=G.area,n=a.fish.length,end=G.lim*PX+500,den=540/LW/(1+G.g.barn);
  for(let y=300;y<end;y+=(62+R()*52)*den*(1+y/PX/800)){const d=y/PX/a.depth;let c=a.fish.filter((s,i)=>{const q=i/n*.92;return i<n-1&&d>=q-.05&&d<=q+.4});if(!c.length)c=a.fish.slice(0,3);
@@ -49,6 +49,7 @@ function pop(x,y,s,col='#ffe060',size=30){G.pops.push({x,y,s,col,size,t:0})}
 function bits(x,y,cols,n=12,sp=300,grav=700){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=sp*(.3+Math.random());G.bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-sp*.3,g:grav,r:3+Math.random()*6,col:cols[i%cols.length],t:0,l:.5+Math.random()*.5})}}
 function rumble(n){if(S.set.shake)shake=Math.max(shake,n)}
 
+function spotApe(x,y){const a=G.ape;if(!a||a.seen||Math.hypot(x-a.x,y-(sc(0)-95))>90)return false;a.seen=1;S.ape++;const v=G.area.base*20;S.money+=v;S.earned+=v;save();talk('Cousin Ricky was RIGHT!');pop(a.x,sc(0)-215,'SKUNK APE! +'+money(v),'#8aff8a',34);Snd.play('chest');return true}
 function doCast(){if(G.phase!='ready')return;G.phase='cast';G.t=0;Snd.play('cast');talk(pick(SAY.cast))}
 const sc=y=>y-G.cam;
 function drilling(){return G.fuel>0&&G.stun<=0&&(drillId!=null||keys[' ']||(ptr.down&&!ptr.touch))}
@@ -162,6 +163,7 @@ function render(){const k=cv.height/H;ctx.setTransform(k,0,0,k,0,0);ctx.lineJoin
  ctx.save();if(shake>0){ctx.translate(W/2+(Math.random()-.5)*shake,H/2+(Math.random()-.5)*shake);ctx.scale(1.03,1.03);ctx.translate(-W/2,-H/2)}
  const y0=-G.cam,a=G.area,h=G.hook,depth=Math.max(0,G.cam/PX/a.depth);
  if(y0>-60)drawSky(ctx,a,W,y0,T);
+ if(G.ape&&y0>-60){const p=G.ape;if(p.seen){p.x+=(p.x<W/2?-1:1)*2.2}drawFish(ctx,APE,p.x+Math.sin(T*.7)*8,y0-95,p.seen?T*2:T*.5)}
  // water
  if(y0<H){const top=Math.max(0,y0),mix=(d)=>{const p=x=>[1,3,5].map(i=>parseInt(x.substr(i,2),16)),A=p(a.water[0]),B=p(a.water[1]),q=clamp(d,0,1);return`rgb(${A.map((v,i)=>v+(B[i]-v)*q|0)})`};
   const g=ctx.createLinearGradient(0,top,0,H);g.addColorStop(0,mix(depth*1.15));g.addColorStop(1,mix((depth+H/PX/a.depth)*1.15));

@@ -213,9 +213,11 @@ Death Roll Dwayne:gator:#882828:#f0b070:310:t6hsb`
 // The three legends that finish the story. Depth in feet.
 const BOSSES = [
  {id:'boss0',name:"Ol' Chompers",shape:'gator',c1:'#3d5c28',c2:'#e8d86a',len:380,fl:'hsb',hp:12,v:15000,depth:700,line:"That gator's bigger than my truck!"},
- {id:'boss1',name:'The Skunk Ape',shape:'ape',c1:'#6a4426',c2:'#c89868',len:330,fl:'',hp:16,v:30000,depth:1050,line:"Cousin Ricky was RIGHT!"},
+ {id:'boss1',name:'Big Earl the Truck-Eatin\' Catfish',shape:'cat',c1:'#5a4a5c',c2:'#e0c8a0',len:400,fl:'mh',hp:16,v:30000,depth:1050,line:"He swallered a whole Ford!"},
  {id:'boss2',name:'BASSZILLA',shape:'bass',c1:'#2f7a3a',c2:'#d8ff70',len:430,fl:'gbz',hp:22,v:60000,depth:1400,line:"Lord have mercy, it's got SPIKES!"}
 ];
+// Not a fish: he walks the shoreline and gets spotted, never caught.
+const APE={name:'The Skunk Ape',shape:'ape',c1:'#6a4426',c2:'#c89868',len:180,fl:'',i:0}, APE_AREAS=['glades','cove','hole'];
 const AREAS = [
  {id:'pond',name:'Backyard Pond',depth:150,cost:0,base:4,sky:['#7cc4ea','#fbe6b0'],water:['#7f9440','#38421c'],bank:'#6b4a2a',scene:'farm',blurb:'Muddy, shallow, and full of tires. Home sweet home.',gust:null},
  {id:'lake',name:'Lake Okee-Dokee',depth:300,cost:400,base:8,sky:['#5aa9e6','#ffe1a8'],water:['#4f8f86','#143a3c'],bank:'#5d5134',scene:'pines',blurb:'Bass tournament country. Watch for summer storms.',gust:'STORM GUST!'},
@@ -316,10 +318,10 @@ const BRAGS = [
  ['Fry Cook','Chop 50 critters',S=>S.chops>=50,60],['Short Order Ninja','Chop 500 critters',S=>S.chops>=500,2000],['Grease Trap Legend','Chop 3000 critters',S=>S.chops>=3000,40000],
  ['Three-fer','Chop 3 in one combo',S=>S.combo>=3,20],['Hoo Doggy','Chop 6 in one combo',S=>S.combo>=6,80],['Weed Whacker','Chop 10 in one combo',S=>S.combo>=10,1000],
  ['Hundred Footer','Reach 100 ft',S=>S.deep>=100,30],['Deep Enough','Reach 500 ft',S=>S.deep>=500,2500],["Gotta Get Deeper",'Reach 1000 ft',S=>S.deep>=1000,15000],['Hit Rock Bottom','Reach 1500 ft',S=>S.deep>=1500,60000],
- ['Hooked a Gator','Land any gator',S=>SPECIES.some(s=>s.shape=='gator'&&S.book[s.id]),500],["Bigger Than My Truck","Beat Ol' Chompers",S=>S.book.boss0,20000],['Ricky Was Right','Beat the Skunk Ape',S=>S.book.boss1,40000],['King of the Bayou','Beat Basszilla',S=>S.book.boss2,100000],
+ ['Hooked a Gator','Land any gator',S=>SPECIES.some(s=>s.shape=='gator'&&S.book[s.id]),500],["Bigger Than My Truck","Beat Ol' Chompers",S=>S.book.boss0,20000],['Truck Recovery','Beat Big Earl',S=>S.book.boss1,40000],['King of the Bayou','Beat Basszilla',S=>S.book.boss2,100000],
  ['Bird Watcher','Find 25 species',S=>bookCount(S)>=25,150],['Fish Nerd','Find 75 species',S=>bookCount(S)>=75,5000],['Professor Bubba','Find 150 species',S=>bookCount(S)>=150,50000],['Caught Em All Y\'all','Find every species',S=>bookCount(S)>=SPECIES.length,500000],
  ['Junk Drawer','Find 5 treasures',S=>Object.keys(S.loot).length>=5,500],['Hoarder','Find all 25 treasures',S=>Object.keys(S.loot).length>=25,80000],
  ['My Eyebrows','Blow up 10 sticks of dynamite',S=>S.booms>=10,200],['Shoo!','Whack 5 pelicans',S=>S.pelicans>=5,3000],
  ['Zoning Violation','Build all six camp buildings',S=>CAMP.every(c=>S.camp[c.id]),2000],['Fleet Admiral','Own every boat',S=>S.boats.length>=BOATS.length,50000],['Dressed for Church','Own 10 pieces of gear',S=>S.wear.length>=10,1500],
- ['Payday','Make $500 in one cast',S=>S.best>=500,200],['Big Money','Make $20,000 in one cast',S=>S.best>=20000,10000]
+ ['Payday','Make $500 in one cast',S=>S.best>=500,200],['Big Money','Make $20,000 in one cast',S=>S.best>=20000,10000],['Ricky Was Right','Spot the Skunk Ape on the shore',S=>S.ape,500]
 ].map(([name,d,test,pay],i)=>({id:i,name,d,test,pay:pay>=2000?pay*.4:pay}));

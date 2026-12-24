@@ -120,7 +120,6 @@ function ape(c,s,t,mad){const w=Math.sin(t*6);c.save();c.scale(.92,.92);
   limb(c,s.c1,13,-12,24,-18,40,-24+w*5,48);limb(c,s.c1,13,12,24,18,40,24-w*5,48);
   limb(c,s.c1,14,-24,-4,-44,-8,-42,-34+w*8);limb(c,s.c1,14,24,-4,44,-8,42,-34-w*8);
   P(c,s.c1,c=>{for(let i=0;i<=26;i++){const a=i/26*TAU,r=i%2?1:1.13;c.lineTo(Math.cos(a)*29*r,8+Math.sin(a)*29*r)}});P(c,s.c2,ell(0,13,17,18),0);
-  P(c,'#ff9a2a',c=>{ell(0,24,37,10)(c)});for(let i=0;i<5;i++)P(c,'#fff',ell(-26+i*13,24+(i%4?3:0),3.6,5),0);P(c,'#ffd040',ell(31,16,8,7),3);P(c,'#e07020',poly(37,15,46,17,37,19),2.4);
   P(c,s.c1,c=>{for(let i=0;i<=22;i++){const a=i/22*TAU,r=i%2?1:1.14;c.lineTo(Math.cos(a)*20*r,-26+Math.sin(a)*20*r)}});P(c,s.c2,ell(0,-23,14,13),3);
   P(c,'#5a1420',ell(0,-15,9,mad?7:4),3);c.fillStyle='#fff';c.fillRect(-5,-19,4,4);c.fillRect(2,-19,4,4);eye(c,-6,-28,5.6,s,mad);eye(c,6,-28,5.6,s,mad);c.restore()}
 const PAINT={bass:fishy,pan:fishy,cat:fishy,gar:fishy,shark:fishy,puff:fishy,eel,gator,turt:turtle,ray,craw,crab,frog,squid,ape};

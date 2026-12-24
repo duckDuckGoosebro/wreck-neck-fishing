@@ -1,7 +1,7 @@
 // The fishin' itself: cast, dive, reel, chop.
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 let W=540,H=960,LX=0,LW=540,T=0,G=null,shake=0,paused=false;
-const NEW=()=>({v:1,money:0,earned:0,up:{line:0,cap:0,barb:0,blade:0,motor:0,drill:0,weight:0,bait:0},areas:['pond'],area:'pond',boats:['jon'],boat:'jon',camp:{},look:{camo:0,hair:0,hat:0,acc:0},wear:[],book:{},loot:{},brags:[],casts:0,chops:0,combo:0,deep:0,booms:0,pelicans:0,ape:0,best:0,won:false,set:{music:.7,sound:.8,voice:false,tilt:false,tiltS:1,asked:false,shake:true}});
+const NEW=()=>({v:1,money:0,earned:0,up:{line:0,cap:0,barb:0,blade:0,motor:0,drill:0,weight:0,bait:0},areas:['pond'],area:'pond',boats:['jon'],boat:'jon',camp:{},look:{camo:0,hair:0,hat:0,acc:0},wear:[],book:{},loot:{},brags:[],casts:0,chops:0,combo:0,deep:0,booms:0,pelicans:0,ape:0,cans:0,best:0,won:false,set:{music:.7,sound:.8,voice:false,tilt:false,tiltS:1,asked:false,shake:true}});
 let S=NEW();
 try{const o=JSON.parse(localStorage.getItem('wreckneck')||'null');if(o&&o.v==1){const n=NEW();S={...n,...o,up:{...n.up,...o.up},look:{...n.look,...o.look},set:{...n.set,...o.set}}}}catch(e){}
 function save(){try{localStorage.setItem('wreckneck',JSON.stringify(S))}catch(e){}}
@@ -16,12 +16,12 @@ const toG=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.wid
 const drillBtn=()=>({x:W-78,y:H-96,r:58});
 cv.addEventListener('pointerdown',e=>{Snd.start();ptr.touch=e.pointerType!='mouse';const[x,y]=toG(e);const b=drillBtn();
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
- if(G&&(G.phase=='dive'||G.phase=='reel')&&ptr.touch&&(tiltOn()||Math.hypot(x-b.x,y-b.y)<b.r+18)){drillId=e.pointerId;return}
- ptr.id=e.pointerId;ptr.x=ptr.px=x;ptr.y=ptr.py=y;ptr.down=true;ptr.moved=true;if(G&&G.phase=='ready'&&!spotApe(x,y))doCast();if(G&&G.phase=='fling')swipe(x-6,y,x+6,y);if(!G)campTap(x,y)});
+ if(G&&(G.phase=='dive'||G.phase=='reel')&&ptr.touch&&(tiltOn()||Math.hypot(x-b.x,y-b.y)<b.r+18)){drillId=e.pointerId;G.burst=.3;return}
+ ptr.id=e.pointerId;ptr.x=ptr.px=x;ptr.y=ptr.py=y;ptr.down=true;ptr.moved=true;ptr.at=performance.now();if(G&&!ptr.touch&&(G.phase=='dive'||G.phase=='reel'))G.burst=.3;if(G&&G.phase=='ready'&&!spotApe(x,y))doCast();if(G&&G.phase=='fling')swipe(x-6,y,x+6,y);if(!G)campTap(x,y)});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===drillId)return;if(ptr.touch&&e.pointerId!==ptr.id)return;const[x,y]=toG(e);if(ptr.down&&G&&G.phase=='fling')swipe(ptr.x,ptr.y,x,y);ptr.x=x;ptr.y=y;ptr.moved=true});
-const up=e=>{if(e.pointerId===drillId){drillId=null;return}ptr.down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+const up=e=>{if(e.pointerId===drillId){drillId=null;return}if(e.type=='pointerup'&&ptr.touch&&ptr.down&&G&&(G.phase=='dive'||G.phase=='reel')&&performance.now()-ptr.at<200)G.burst=.35;ptr.down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('button,input')&&e.key!='Escape'){return}keys[e.key]=true;if((e.key==' '||e.key=='Enter')&&G&&G.phase=='ready'&&!paused){doCast();e.preventDefault()}if((e.key=='p'||e.key=='Escape')&&G&&G.phase!='done')setPause(!paused);if([' ','ArrowUp','ArrowDown'].includes(e.key)&&G)e.preventDefault()});
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('button,input')&&e.key!='Escape'){return}if(e.key==' '&&!keys[' ']&&G&&(G.phase=='dive'||G.phase=='reel'))G.burst=.3;keys[e.key]=true;if((e.key==' '||e.key=='Enter')&&G&&G.phase=='ready'&&!paused){doCast();e.preventDefault()}if((e.key=='p'||e.key=='Escape')&&G&&G.phase!='done')setPause(!paused);if([' ','ArrowUp','ArrowDown'].includes(e.key)&&G)e.preventDefault()});
 addEventListener('keyup',e=>keys[e.key]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;ptr.down=false;drillId=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.phase!='done')setPause(true)});
 // Sideways lean from gravity, so it works flat, upright or in landscape. Zero is however the phone is held when casting.
@@ -32,8 +32,8 @@ const tiltOn=()=>S.set.tilt&&tiltSeen&&ptr.touch;
 
 /* ---------- starting a cast ---------- */
 const boatP=k=>(BOATS.find(b=>b.id==S.boat).p[k]||0);
-function gear(vs){ if(vs)return{line:99,cap:18,barb:3,blade:3,speed:1.7,fuel:3,steer:1.5,bait:.3,bumps:5,cash:1,barn:.1,yee:7,dojo:1,pit:1,loot:1,boat:'jon'};
- const u=S.up,c=k=>S.camp[k]||0;return{line:lineFt(u.line),cap:capOf(u.cap)+boatP('cap'),barb:u.barb,blade:u.blade,speed:1+u.motor*.14+boatP('speed'),fuel:fuelOf(u.drill),steer:1+u.weight*.12,bumps:1+u.weight,bait:u.bait*.1,cash:(1+u.blade*.08)*(1+c('shack')*.12)*(1+boatP('cash')),barn:c('barn')*.08,yee:5+c('still')*1.5,dojo:c('dojo'),pit:c('pit'),loot:1+c('outhouse')*.3,boat:S.boat}}
+function gear(vs){ if(vs)return{line:99,cap:18,barb:3,blade:3,speed:1.7,fuel:175,steer:1.5,bait:.3,bumps:5,cash:1,barn:.1,yee:7,dojo:1,pit:1,loot:1,boat:'jon'};
+ const u=S.up,c=k=>S.camp[k]||0;return{line:lineFt(u.line),cap:capOf(u.cap)+boatP('cap'),barb:u.barb,blade:u.blade,speed:1+u.motor*.14+boatP('speed'),fuel:fuelOf(u.drill),dia:u.drill>=8,steer:1+u.weight*.12,bumps:1+u.weight,bait:u.bait*.1,cash:(1+u.blade*.08)*(1+c('shack')*.12)*(1+boatP('cash')),barn:c('barn')*.08,yee:5+c('still')*1.5,dojo:c('dojo'),pit:c('pit'),loot:1+c('outhouse')*.3,boat:S.boat}}
 function startTrip(vs){
  const area=vs?AREAS.find(a=>a.id==vs.area):AREAS.find(a=>a.id==S.area),g=gear(vs),lim=Math.min(vs?Math.min(300,area.depth):g.line,area.depth);
  G={phase:'ready',vs,area,g,lim,t:0,cam:-H*.66,hook:{x:W/2,y:-90,vx:0},ents:[],caught:[],slots:0,fuel:g.fuel,bumps:g.bumps,money:0,air:[],bits:[],pops:[],pile:[],cols:Array(17).fill(0),newFish:[],loot:[],combo:0,best:0,yee:0,yeeT:0,gust:0,gustIn:5,say:null,sayT:0,slow:1,trail:[],foam:0,maxd:0,stun:0,chops:0,missed:0};
@@ -56,7 +56,11 @@ function rumble(n){if(S.set.shake)shake=Math.max(shake,n)}
 function spotApe(x,y){const a=G.ape;if(!a||a.seen||Math.hypot(x-a.x,y-(sc(0)-95))>90)return false;a.seen=1;S.ape++;const v=G.area.base*20;S.money+=v;S.earned+=v;save();talk('Cousin Ricky was RIGHT!');pop(a.x,sc(0)-215,'SKUNK APE! +'+money(v),'#8aff8a',34);Snd.play('chest');return true}
 function doCast(){if(G.phase!='ready')return;lean0=clamp(lean,-25,25);tiltX=0;G.phase='cast';G.t=0;Snd.play('cast');talk(pick(SAY.cast))}
 const sc=y=>y-G.cam;
-function drilling(){return G.fuel>0&&G.stun<=0&&(drillId!=null||keys[' ']||(ptr.down&&!ptr.touch))}
+// Tap for a short burst, hold to keep going. A jerry can tops up a dry tank while you're still on the trigger.
+const trigger=()=>drillId!=null||keys[' ']||(ptr.down&&!ptr.touch)||G.burst>0;
+function drilling(){if(G.stun>0||G.hook.y<=120||!trigger()||(G.phase=='reel'&&G.slots>=G.g.cap))return false;
+ if(G.fuel<=0&&!G.vs&&S.cans>0){S.cans--;G.fuel=CAN;pop(W/2,H*.3,`JERRY CAN! ${S.cans} left`,'#ffb040',34);Snd.play('chest');save()}
+ return G.fuel>0}
 function steer(dt){const h=G.hook,mx=330*G.g.steer;let want;
  const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
  if(kx){want=kx*mx;ptr.moved=false}else if(tiltOn())want=tiltX*mx*1.3;else if(ptr.moved)want=clamp((ptr.x-h.x)*9,-mx,mx);else want=0;
@@ -78,22 +82,23 @@ function update(dt){ T+=dt;shake=Math.max(0,shake-dt*30);if(!G||paused)return;
  if(G.phase=='ready'){h.x=W/2+84;h.y=-120;if(ptr.touch&&!coarse)0}
  if(G.phase=='cast'){const k=Math.min(1,G.t/.75);h.x=W/2+84*(1-k);h.y=-190-Math.sin(k*Math.PI)*130+k*200;if(k>=1){G.phase='dive';G.t=0;h.y=10;h.x=W/2;ptr.moved=!ptr.touch&&ptr.moved;Snd.play('splash');Snd.under(true);Snd.mood='deep';bits(h.x,0,['#fff','#cfeef4'],22,380)}}
  if(G.phase=='dive'||G.phase=='reel'){
-  steer(dt);G.stun-=dt;const dr=G.dr=drilling()&&h.y>120;if(dr)G.fuel-=dt;
+  steer(dt);G.stun-=dt;const dr=G.dr=drilling();G.burst=Math.max(0,(G.burst||0)-dt);if(dr)G.fuel=Math.max(0,G.fuel-BURN*dt);
   for(const e of G.ents){if(e.s){e.x+=e.dir*e.v*dt;const m=e.len*.5;if(e.x<LX+m){e.x=LX+m;e.dir=1}if(e.x>LX+LW-m){e.x=LX+LW-m;e.dir=-1}}else{e.x+=e.vx*dt;e.r+=dt*.4*(e.junk?1:0);if(e.x<LX+30||e.x>LX+LW-30)e.vx*=-1}}
   const near=G.ents.filter(e=>!e.gone&&Math.abs(e.y-h.y)<230&&hit(e));
   if(G.phase=='dive'){
    h.y+=370*(1+(g.speed-1)*.5)*(dr?1.75:1)*(G.stun>0?.3:1)*dt*Math.min(1,.4+G.t);G.maxd=Math.max(G.maxd,h.y/PX);
    for(const e of near){if(e.chest){takeChest(e);continue}
     if(e.cool>T)continue;
-    if(dr){if(e.s&&e.s.boss){startReel('Whoa now!');continue}e.gone=1;const v=e.s?e.s.v*.25:1;G.money+=v;pop(e.x,sc(e.y),'CHUM +'+money(Math.max(1,v)),'#ffb0a0',20);bits(e.x,e.y,['#e0503a','#ffc0a0','#fff'],14);Snd.play('chop');rumble(4);continue}
+    if(dr){if(e.s&&e.s.boss){startReel('Whoa now!');continue}e.gone=1;const v=e.s?e.s.v*(g.dia?.5:.25):1;G.money+=v;pop(e.x,sc(e.y),'CHUM +'+money(Math.max(1,v)),'#ffb0a0',20);bits(e.x,e.y,['#e0503a','#ffc0a0','#fff'],14);Snd.play('chop');rumble(4);continue}
     if(e.junk){e.gone=1;G.stun=.55;G.lim=Math.max(h.y/PX+2,G.lim-8);pop(e.x,sc(e.y),'SNAG! -8 ft','#ff9a80',26);Snd.play('bump');rumble(7);continue}
     if(G.bumps>0&&!e.s.boss){G.bumps--;e.cool=T+1.5;e.dir=e.x<h.x?-1:1;e.v=420;pop(h.x,sc(h.y)-50,'BUMP! '+(G.bumps?G.bumps+' left':'last one!'),'#8ae0ff',26);Snd.play('bump');rumble(4);break}
     bite(e);startReel(e.s.tough>g.barb?pick(SAY.bite):e.s.boss?e.s.line:pick(SAY.hook));break}
    if(G.phase=='dive'&&h.y>=G.lim*PX){startReel(pick(SAY.bottom))}
   }else{
    const full=G.slots>=g.cap;if(full&&!G.wasFull){G.wasFull=1;talk(pick(SAY.full))}
-   h.y-=(full?Math.max(900,560*g.speed):340*(.55+g.speed*.45))*Math.min(1,.15+G.t*1.1)*dt;
-   if(!full)for(const e of near){if(e.chest){takeChest(e);continue}if(e.cool>T)continue;if(dr){if(e.s&&e.s.tough>g.barb){e.gone=1;bits(e.x,e.y,['#e0503a','#fff'],12);Snd.play('chop')}continue}if(G.slots>=g.cap)break;if(e.junk){grab(e);continue}bite(e)}
+   h.y-=(full?Math.max(900,560*g.speed):340*(.55+g.speed*.45))*Math.min(1,.15+G.t*1.1)*(dr?0:1)*dt;
+   if(dr&&!G.held){G.held=1;pop(W/2,H*.4,"HOLDIN' THE LINE!",'#ffb040',34)}if(!dr)G.held=0;
+   if(!full)for(const e of near){if(e.chest){takeChest(e);continue}if(e.cool>T)continue;if(dr&&e.s&&e.s.tough>g.barb){e.gone=1;bits(e.x,e.y,['#e0503a','#fff'],12);Snd.play('chop');continue}if(G.slots>=g.cap)break;if(e.junk){grab(e);continue}bite(e)}
    if(h.y<=0)startFling();
   }
   G.cam+=((G.phase=='dive'?h.y-H*.22:Math.max(-H*.66,h.y-H*.66))-G.cam)*Math.min(1,dt*(G.phase=='dive'?6:4.5));
@@ -178,7 +183,7 @@ function render(){const k=cv.height/H;ctx.setTransform(k,0,0,k,0,0);ctx.lineJoin
  if(G.phase!='fling'&&G.phase!='done'){
   if(G.phase=='cast'||G.phase=='dive'||G.phase=='reel'){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;ctx.beginPath();const rx=W/2+50,ry=Math.max(-20,y0-190);ctx.moveTo(G.phase=='cast'||y0>-200?rx:h.x*.7+rx*.3,ry);ctx.quadraticCurveTo(h.x,ry+(sc(h.y)-ry)*.4,h.x,sc(h.y)-26);ctx.stroke()}
   G.caught.forEach((c,i)=>{const ring=1+Math.floor(i/7),an=c.a+Math.sin(T*3+c.o)*.2,rr=16+ring*13,x=h.x+Math.cos(an)*rr,y=sc(h.y)+26+Math.abs(Math.sin(an))*rr*1.2+ring*7;if(c.s)drawFish(ctx,c.s,x,y,T+c.o,{len:Math.min(c.s.len,c.s.boss?230:92),rot:-Math.PI/2+Math.sin(T*8+c.o)*.25+(Math.cos(an)*.6),mad:1});else drawJunk(ctx,c.junk,x,y,an,.8)});
-  drawLure(ctx,h.x,sc(h.y),T,G.dr&&G.phase!='cast',clamp(-h.vx/900,-.5,.5))}
+  drawLure(ctx,h.x+(G.dr?Math.sin(T*70)*2:0),sc(h.y),T,G.dr&&G.phase!='cast'&&(G.g.dia?2:1),clamp(-h.vx/900,-.5,.5))}
  drawBits();
  if(G.phase=='fling'||G.phase=='done')drawAir();
  ctx.restore();hud()}
@@ -214,9 +219,9 @@ function drawAir(){const f=2;
 function bar(x,y,w,h,v,col,label){P(ctx,'#2a1c12',box(x,y,w,h,h/2),4);if(v>0)P(ctx,col,box(x+2,y+2,Math.max(h-4,(w-4)*clamp(v,0,1)),h-4,(h-4)/2),0);txt(ctx,label,x+w/2,y+h/2,h*.62,'#fff','center',4)}
 function hud(){const p=G.phase,x0=Math.max(14,LX),w=Math.min(LW,W-28),top=14;
  if(p=='dive'||p=='reel'){const n=Math.max(0,Math.round(G.hook.y/PX));txt(ctx,n+' ft',W/2,top+26,48);
-  bar(x0,top+58,w*.47,24,G.slots/G.g.cap,G.slots>=G.g.cap?'#ff6a3a':'#6ac04a',`STRINGER ${G.slots}/${G.g.cap}`);bar(x0+w*.53,top+58,w*.47,24,G.fuel/G.g.fuel,'#f0a020','DRILL');if(p=='dive')txt(ctx,'BUMPS LEFT: '+G.bumps,W/2,top+100,20,G.bumps?'#8ae0ff':'#ff9a80');
-  if(ptr.touch&&G.fuel>0){const b=drillBtn();ctx.globalAlpha=.85;P(ctx,drillId!=null?'#ffcf30':'#e8762a',ell(b.x,b.y,b.r,b.r),6);txt(ctx,'DRILL',b.x,b.y,28);ctx.globalAlpha=1}
-  if(!G.vs&&S.casts<3){const s=p=='dive'?(tiltOn()?'TILT to steer. DODGE everything!':ptr.touch?'DRAG to steer. DODGE everything!':'MOVE THE MOUSE to steer. DODGE everything!'):'NOW GRAB \'EM ALL!',q=tiltOn()?'Hold anywhere to drill through':ptr.touch?'Hold DRILL to bust through':'Hold click or SPACE to drill through';if(G.t<4){txt(ctx,s,W/2,H*.58,Math.min(32,W/23));if(p=='dive')txt(ctx,q,W/2,H*.58+38,Math.min(24,W/24),'#ffe060')}}}
+  bar(x0,top+58,w*.47,24,G.slots/G.g.cap,G.slots>=G.g.cap?'#ff6a3a':'#6ac04a',`STRINGER ${G.slots}/${G.g.cap}`);bar(x0+w*.53,top+58,w*.47,24,G.fuel/G.g.fuel,G.fuel<30?'#ff4a30':'#f0a020',`FUEL ${Math.ceil(G.fuel)}L${!G.vs&&S.cans?' +'+S.cans+(S.cans>1?' CANS':' CAN'):''}`);if(p=='dive')txt(ctx,'BUMPS LEFT: '+G.bumps,W/2,top+100,20,G.bumps?'#8ae0ff':'#ff9a80');
+  if(ptr.touch&&(G.fuel>0||!G.vs&&S.cans>0)){const b=drillBtn();ctx.globalAlpha=.85;P(ctx,drillId!=null?'#ffcf30':'#e8762a',ell(b.x,b.y,b.r,b.r),6);txt(ctx,'DRILL',b.x,b.y,28);ctx.globalAlpha=1}
+  if(!G.vs&&S.casts<3){const s=p=='dive'?(tiltOn()?'TILT to steer. DODGE everything!':ptr.touch?'DRAG to steer. DODGE everything!':'MOVE THE MOUSE to steer. DODGE everything!'):'NOW GRAB \'EM ALL!',q=tiltOn()?'TAP or HOLD anywhere to drill through':ptr.touch?'TAP or HOLD the DRILL to bust through':'Click or hold (or SPACE) to drill through';if(G.t<4){txt(ctx,s,W/2,H*.58,Math.min(32,W/23));txt(ctx,p=='dive'?q:'DRILL now to hang down there longer',W/2,H*.58+38,Math.min(24,W/24),'#ffe060')}}}
  if(p=='ready'){if(tiltOn()){const w=200,y=H*.955;P(ctx,'#2a1c12',box(W/2-w/2,y-9,w,18,9),4);P(ctx,'#ffd040',ell(W/2+clamp(lean/20*S.set.tiltS,-1,1)*(w/2-10),y,13,13),4);txt(ctx,'TILT',W/2,y-26,20)}txt(ctx,G.area.name.toUpperCase(),W/2,top+76,Math.min(50,W/11),'#ffe060');txt(ctx,`String reaches ${G.lim} of ${G.area.depth} ft`,W/2,top+116,23);const q=1+Math.sin(T*5)*.04;ctx.save();ctx.translate(W/2,H*.86);ctx.scale(q,q);txt(ctx,ptr.touch?'TAP TO CAST!':'CLICK TO CAST!',0,0,54);ctx.restore()}
  if(p=='fling'){txt(ctx,money(G.money),W/2,top+30,54,'#ffe060');bar(W/2-130,top+66,260,24,G.yee,G.yeeT>0?'#ffcf30':'#d8562a',G.yeeT>0?'HOLD MY BEER! x2':'YEEHAW');if(G.combo>1)txt(ctx,G.combo+'x',W/2,top+124,44,'#7af0ff');
   if(!G.vs&&S.casts<3&&G.t<5){txt(ctx,ptr.touch?'SWIPE TO CHOP!':'HOLD CLICK AND SWIPE TO CHOP!',W/2,H*.5,Math.min(38,W/14));txt(ctx,'Dynamite burns your supper',W/2,H*.5+40,Math.min(24,W/21),'#ffb080')}}

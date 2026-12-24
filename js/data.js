@@ -242,11 +242,11 @@ const UPG = [
  {id:'barb',name:'Meaner Hook',max:6,cost:180,g:3.4,ic:'⚓',d:l=>l?`Lands tough critters up to ${'★'.repeat(l)}`:'Tough critters bite you instead'},
  {id:'blade',name:'Sharper Machete',max:10,cost:60,g:2.3,ic:'🔪',d:l=>`+${l*8}% cash, chop power ${chopOf(l)}`},
  {id:'motor',name:'Trolling Motor',max:10,cost:50,g:2.2,ic:'⚙️',d:l=>`Drop and reel speed +${l*14}%`},
- {id:'drill',name:'Power Drill Lure',max:8,cost:45,g:2.4,ic:'🔩',d:l=>`${(fuelOf(l)).toFixed(1)} seconds of drillin'`},
+ {id:'drill',name:'Power Drill Lure',max:8,cost:45,g:2.4,ic:'🔩',d:l=>`${fuelOf(l)}L tank, ${(fuelOf(l)/BURN).toFixed(1)} seconds of drillin'${l>=8?'. DIAMOND BIT: drilled fish pay double':''}`},
  {id:'weight',name:'Sinkers',max:8,cost:40,g:2.4,ic:'🏋️',d:l=>`Bumps ${l+1} fish aside per dive, steers +${l*12}%`},
  {id:'bait',name:'Better Bait',max:8,cost:70,g:2.6,ic:'🪱',d:l=>'Usin\': '+['bread crust','night crawlers','marshmallows','chicken livers','live shiners','gas station sushi','hot dog brine','Granny\'s casserole','the forbidden nugget'][l]}
 ];
-const lineFt=l=>Math.min(1500,Math.round(110+l*42+l*l*2.82)), capOf=l=>6+l*3, chopOf=l=>1+Math.floor(l/3), fuelOf=l=>1.2+l*.55;
+const lineFt=l=>Math.min(1500,Math.round(110+l*42+l*l*2.82)), capOf=l=>6+l*3, chopOf=l=>1+Math.floor(l/3), fuelOf=l=>100+l*25, BURN=55, CAN=100; // litres, litres a second, litres in a jerry can
 const BOATS = [
  {id:'jon',name:'Aluminum Jon Boat',cost:0,d:'Trolling motor, cooler, one good leak.',p:{}},
  {id:'tube',name:'Inner Tube Raft',cost:120,d:'Beer can flag. +10% cash for bravery.',p:{cash:.1}},

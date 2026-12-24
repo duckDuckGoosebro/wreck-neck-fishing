@@ -151,7 +151,7 @@ function drawFood(c,k,x,y,r=0,z=1){c.save();c.translate(x,y);c.rotate(r);c.scale
   c.restore()}
 function drawLure(c,x,y,t,drill,tilt){c.save();c.translate(x,y);c.rotate(tilt||0);c.lineJoin='round';
   if(drill){for(let i=0;i<4;i++){const a=(t*30+i*8)%34;c.fillStyle=`rgba(255,${180-i*30},60,.7)`;c.beginPath();c.ellipse((i%2?-1:1)*(8+a*.3),-20-a,7,10,0,0,TAU);c.fill()}
-    P(c,'#e8a020',box(-17,-34,34,30,6));P(c,'#2c2c30',box(-13,-6,26,8,2));c.save();P(c,'#c8d0d8',poly(-12,2,12,2,0,42));c.lineWidth=3.4;for(let i=0;i<4;i++){const y=4+((i*10+t*160)%34),w=11*(1-(y-2)/40);c.beginPath();c.moveTo(-w,y);c.lineTo(w,y+5);c.stroke()}c.restore()}
+    P(c,'#e8a020',box(-17,-34,34,30,6));P(c,'#2c2c30',box(-13,-6,26,8,2));c.save();P(c,drill>1?'#8af0ff':'#c8d0d8',poly(-12,2,12,2,0,42));c.lineWidth=3.4;for(let i=0;i<4;i++){const y=4+((i*10+t*160)%34),w=11*(1-(y-2)/40);c.beginPath();c.moveTo(-w,y);c.lineTo(w,y+5);c.stroke()}c.restore()}
   else{P(c,'#e8362c',c=>{c.moveTo(0,-30);c.bezierCurveTo(16,-20,13,4,0,8);c.bezierCurveTo(-13,4,-16,-20,0,-30)});P(c,'#ffe060',ell(0,-3,8,8),0);P(c,null,c=>{c.moveTo(0,-30);c.bezierCurveTo(16,-20,13,4,0,8);c.bezierCurveTo(-13,4,-16,-20,0,-30)});P(c,'#fff',ell(5,-17,5,5),2.4);c.fillStyle=INK;c.beginPath();c.arc(6,-16,2.2,0,TAU);c.fill();
     for(const[w,col]of[[9,INK],[4,'#dfe6ea']]){c.lineWidth=w;c.strokeStyle=col;c.lineCap='round';c.beginPath();c.moveTo(0,8);c.lineTo(0,20);c.arc(-10,20,10,0,2.6);c.moveTo(0,20);c.arc(10,20,10,Math.PI,.55,true);c.stroke()}}
   c.restore()}

@@ -9,6 +9,11 @@ function shut(){if(after===false)return;const f=after;$('#modal').hidden=true;mo
 function home(){G=null;paused=false;$('#modal').hidden=true;modal=null;after=null;$('#title').hidden=true;$('#pause').hidden=true;$('#camp').hidden=false;Snd.mood='camp';Snd.under(false);brag()}
 function showPlay(){paused=false;$('#title').hidden=$('#camp').hidden=$('#modal').hidden=true;modal=null;after=null;$('#pause').hidden=false}
 function setPause(v){if(!G||G.phase=='done')return;paused=v;if(v)open('pause','HOLD UP',`<div class="go"><button data-do="resume" class="big">KEEP FISHIN'</button></div><div class="go"><button data-do="quit">Quit to Camp</button></div>`,()=>{paused=false});else shut()}
+// iPhones only allow motion after a tap and a yes, and ask again after a reload.
+let asking=false;
+function noTilt(m){S.set.tilt=false;save();toast(m);if(modal=='set')PAGES.set()}
+function askTilt(){if(asking)return;asking=true;const D=window.DeviceOrientationEvent,ok=()=>setTimeout(()=>{asking=false;if(S.set.tilt&&!tiltSeen)noTilt("No tilt sensor found. Use your finger.")},2500);
+ if(D&&D.requestPermission)D.requestPermission().then(r=>{if(r=='granted')ok();else{asking=false;noTilt('Tilt was not allowed. Use your finger.')}}).catch(()=>{asking=false});else ok()}
 const btn=(act,label,off)=>`<button data-do="${act}" ${off?'disabled':''}>${label}</button>`;
 const pay=n=>{if(S.money<n)return false;S.money-=n;Snd.play('cash');return true};
 const upCost=(u)=>Math.round(u.cost*Math.pow(u.g,S.up[u.id])/5)*5;
@@ -29,7 +34,7 @@ const PAGES={
   mb.querySelectorAll('[data-f]').forEach(q=>{const c=q.getContext('2d'),s=SPECIES[q.dataset.f],k=S.book[s.id];drawFish(c,s,120,74,1,{len:172,sil:!k});if(!k){c.globalCompositeOperation='source-in';c.fillStyle='#24302f';c.fillRect(0,0,240,140)}})},
  brags(){open('brags',`BRAGGIN' RIGHTS ${S.brags.length}/${BRAGS.length}`,BRAGS.map(b=>{const o=S.brags.includes(b.id);return`<div class="card ${o?'on':'off'}"><div class="ic" aria-hidden="true">${o?'🏆':'🔒'}</div><div><h3>${b.name}</h3><p>${b.d}</p></div><b>${money(b.pay)}</b></div>`}).join(''))},
  how(){open('how','HOW TO FISH LIKE A NINJA',[['🎣','1. Cast & Dive','Steer with your mouse, finger, arrow keys or by tilting. Dodge everything. You can bump a fish or two aside, then the next one you touch ends the dive.'],['🔩','Power Drill','Hold click, SPACE or the DRILL button to blast through anything in the way, till the fuel runs out.'],['🪝','2. Reel \'Em Up','Now hit every critter you can. A red ! means it is too mean for your hook and will bite.'],['🔪','3. Yeehaw Phase','Swipe to chop your catch into supper. Chop 3 or more quick for a combo. Red bars take more than one chop.'],['🧨','Watch It','Dynamite burns the food (less cash). Fireworks chop everything for you. Beer sprays your screen.'],['🏆','The Goal',"Get deeper, reach the Devil's Bathtub, and fry all three legends. Keep an eye on the swamp shore too. Somethin' hairy lives there. Tap it if you see it."]].map(([a,b,c])=>`<div class="card" style="grid-template-columns:auto 1fr"><div class="ic" aria-hidden="true">${a}</div><div><h3>${b}</h3><p>${c}</p></div></div>`).join(''))},
- set(){const s=S.set;open('set','SETTINGS',`<label>Music<input type="range" data-set="music" min="0" max="1" step=".05" value="${s.music}"></label><label>Sounds<input type="range" data-set="sound" min="0" max="1" step=".05" value="${s.sound}"></label><label>Bubba talks out loud (computer voice)<input type="checkbox" data-set="voice" ${s.voice?'checked':''}></label><label>Tilt to steer (phones, tap to drill)<input type="checkbox" data-set="tilt" ${s.tilt?'checked':''}></label><label>Screen shake<input type="checkbox" data-set="shake" ${s.shake?'checked':''}></label><div class="go">${document.fullscreenEnabled?btn('full','Full Screen'):''}${btn('how','How To Play')}${btn('title','Title Screen')}${btn('wipe','Start Over')}</div>`)},
+ set(){const s=S.set;open('set','SETTINGS',`<label>Music<input type="range" data-set="music" min="0" max="1" step=".05" value="${s.music}"></label><label>Sounds<input type="range" data-set="sound" min="0" max="1" step=".05" value="${s.sound}"></label><label>Bubba talks out loud (computer voice)<input type="checkbox" data-set="voice" ${s.voice?'checked':''}></label>${coarse?`<label>Tilt the phone to steer (hold the screen to drill)<input type="checkbox" data-set="tilt" ${s.tilt?'checked':''}></label><label>Tilt sensitivity<input type="range" data-set="tiltS" min=".5" max="2" step=".1" value="${s.tiltS}"></label>`:''}<label>Screen shake<input type="checkbox" data-set="shake" ${s.shake?'checked':''}></label><div class="go">${document.fullscreenEnabled?btn('full','Full Screen'):''}${btn('how','How To Play')}${btn('title','Title Screen')}${btn('wipe','Start Over')}</div>`)},
  versus(){const v=vs;open('versus','KING OF THE BAYOU',`<p class="note">Pass the phone or mouse around. Everybody gets the same gear and the same water, three casts each. Your own cash and gear stay put.</p>
   <label>Players</label><div class="tabs">${[2,3,4].map(n=>`<button data-do="vp:${n}" aria-pressed="${v.n==n}">${n} Players</button>`).join('')}</div>
   <label>Game</label><div class="tabs"><button data-do="vm:king" aria-pressed="${v.mode=='king'}">King: most cash wins</button><button data-do="vm:team" aria-pressed="${v.mode=='team'}">Team: beat the goal together</button></div>
@@ -65,20 +70,21 @@ function act(k,v,b){
  else if(k=='vp'){vs.n=+v;PAGES.versus()}else if(k=='vm'){vs.mode=v;PAGES.versus()}else if(k=='va'){vs.area=v;PAGES.versus()}
  else if(k=='vgo'){vs.turn=0;vs.score=Array(vs.n).fill(0);vs.seeds=[1,2,3].map(()=>Math.random()*1e9|0);$('#title').hidden=$('#camp').hidden=true;G=null;vTurn()}
  else if(k=='vcast')startTrip({area:vs.area,seed:vs.seeds[Math.floor(vs.turn/vs.n)]});
- else if(k=='again')startTrip();else if(k=='resume')setPause(false);else if(k=='quit')home();
+ else if(k=='again')startTrip();else if(k=='steer'){S.set.asked=true;S.set.tilt=v=='1';shut();if(S.set.tilt)askTilt();play()}else if(k=='resume')setPause(false);else if(k=='quit')home();
  else if(k=='rshop'){home();PAGES.shop()}else if(k=='how')PAGES.how();
  else if(k=='title'){shut();$('#camp').hidden=true;$('#title').hidden=false}
  else if(k=='full')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
  else if(k=='wipe'){open('wipe','START OVER?',`<p class="note">This throws out all your cash, boats, fish and camp. It can't be undone.</p><div class="go"><button data-do="wipeyes">Yes, throw it out</button><button data-do="nowipe" class="big">KEEP IT</button></div>`)}
  else if(k=='nowipe')shut();else if(k=='wipeyes'){const st=S.set;S=NEW();S.set=st;save();home()}
  save();if(['up','camp','boat','area','wear'].includes(k))brag()}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Snd.start();Snd.play('click');
+document.addEventListener('click',e=>{if(S.set.tilt&&!tiltSeen&&coarse)askTilt();const b=e.target.closest('button');if(!b)return;Snd.start();Snd.play('click');
  if(b.dataset.open)PAGES[b.dataset.open]();
  else if(b.dataset.do){const[k,v]=b.dataset.do.split(':'),top=mb.scrollTop,was=modal;act(k,v,b);if(modal==was&&['up','camp','boat','area','wear'].includes(k)){mb.scrollTop=top;const n=mb.querySelector(`[data-do="${b.dataset.do}"]`);if(n)n.focus({preventScroll:true})}}});
-$('#x').onclick=shut;$('#play').onclick=()=>{if(S.casts)home();else startTrip()};$('#fish').onclick=()=>startTrip();$('#pause').onclick=()=>setPause(true);
+$('#x').onclick=shut;const play=()=>{if(S.casts)home();else startTrip()};
+$('#play').onclick=()=>{if(coarse&&window.DeviceOrientationEvent&&!S.set.asked)open('steer','HOW YOU WANNA STEER?',`<p class="note">You can switch any time in Settings.</p><div class="go"><button data-do="steer:1" class="big">TILT THE PHONE</button><button data-do="steer:0" class="big">USE MY FINGER</button></div>`);else play()};$('#fish').onclick=()=>startTrip();$('#pause').onclick=()=>setPause(true);
 $('#modal').addEventListener('pointerdown',e=>{if(e.target.id=='modal'&&!['res','won','vend'].includes(modal))shut()});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&modal&&modal!='pause')shut()});
 mb.addEventListener('input',e=>{const k=e.target.dataset.set;if(!k)return;S.set[k]=e.target.type=='checkbox'?e.target.checked:+e.target.value;
- if(k=='tilt'&&S.set.tilt){const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)D.requestPermission().then(r=>{if(r!='granted'){S.set.tilt=false;save();PAGES.set();toast('Tilt was not allowed')}}).catch(()=>{S.set.tilt=false;save();PAGES.set()})}
+ if(k=='tilt'&&S.set.tilt)askTilt();
  Snd.vol();save()});
 cash();requestAnimationFrame(loop);

@@ -1,7 +1,7 @@
 // The fishin' itself: cast, dive, reel, chop.
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 let W=540,H=960,LX=0,LW=540,T=0,G=null,shake=0,paused=false;
-const NEW=()=>({v:1,money:0,earned:0,up:{line:0,cap:0,barb:0,blade:0,motor:0,drill:0,weight:0,bait:0},areas:['pond'],area:'pond',boats:['jon'],boat:'jon',camp:{},look:{camo:0,hair:0,hat:0,acc:0},wear:[],book:{},loot:{},brags:[],casts:0,chops:0,combo:0,deep:0,booms:0,pelicans:0,ape:0,best:0,won:false,set:{music:.7,sound:.8,voice:false,tilt:false,shake:true}});
+const NEW=()=>({v:1,money:0,earned:0,up:{line:0,cap:0,barb:0,blade:0,motor:0,drill:0,weight:0,bait:0},areas:['pond'],area:'pond',boats:['jon'],boat:'jon',camp:{},look:{camo:0,hair:0,hat:0,acc:0},wear:[],book:{},loot:{},brags:[],casts:0,chops:0,combo:0,deep:0,booms:0,pelicans:0,ape:0,best:0,won:false,set:{music:.7,sound:.8,voice:false,tilt:false,tiltS:1,asked:false,shake:true}});
 let S=NEW();
 try{const o=JSON.parse(localStorage.getItem('wreckneck')||'null');if(o&&o.v==1){const n=NEW();S={...n,...o,up:{...n.up,...o.up},look:{...n.look,...o.look},set:{...n.set,...o.set}}}}catch(e){}
 function save(){try{localStorage.setItem('wreckneck',JSON.stringify(S))}catch(e){}}
@@ -16,7 +16,7 @@ const toG=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.wid
 const drillBtn=()=>({x:W-78,y:H-96,r:58});
 cv.addEventListener('pointerdown',e=>{Snd.start();ptr.touch=e.pointerType!='mouse';const[x,y]=toG(e);const b=drillBtn();
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
- if(G&&(G.phase=='dive'||G.phase=='reel')&&ptr.touch&&(S.set.tilt||Math.hypot(x-b.x,y-b.y)<b.r+18)){drillId=e.pointerId;return}
+ if(G&&(G.phase=='dive'||G.phase=='reel')&&ptr.touch&&(tiltOn()||Math.hypot(x-b.x,y-b.y)<b.r+18)){drillId=e.pointerId;return}
  ptr.id=e.pointerId;ptr.x=ptr.px=x;ptr.y=ptr.py=y;ptr.down=true;ptr.moved=true;if(G&&G.phase=='ready'&&!spotApe(x,y))doCast();if(G&&G.phase=='fling')swipe(x-6,y,x+6,y);if(!G)campTap(x,y)});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===drillId)return;if(ptr.touch&&e.pointerId!==ptr.id)return;const[x,y]=toG(e);if(ptr.down&&G&&G.phase=='fling')swipe(ptr.x,ptr.y,x,y);ptr.x=x;ptr.y=y;ptr.moved=true});
 const up=e=>{if(e.pointerId===drillId){drillId=null;return}ptr.down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -24,7 +24,11 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('button,input')&&e.key!='Escape'){return}keys[e.key]=true;if((e.key==' '||e.key=='Enter')&&G&&G.phase=='ready'&&!paused){doCast();e.preventDefault()}if((e.key=='p'||e.key=='Escape')&&G&&G.phase!='done')setPause(!paused);if([' ','ArrowUp','ArrowDown'].includes(e.key)&&G)e.preventDefault()});
 addEventListener('keyup',e=>keys[e.key]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;ptr.down=false;drillId=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.phase!='done')setPause(true)});
-addEventListener('deviceorientation',e=>{if(e.gamma==null)return;const a=(screen.orientation&&screen.orientation.angle)||0;tiltX=clamp((a==90?e.beta:a==270||a==-90?-e.beta:e.gamma)/28,-1,1)});
+// Sideways lean from gravity, so it works flat, upright or in landscape. Zero is however the phone is held when casting.
+let lean=0,lean0=0,tiltSeen=false;
+addEventListener('deviceorientation',e=>{if(e.gamma==null||e.beta==null)return;tiltSeen=true;const r=Math.PI/180,b=e.beta*r,g=e.gamma*r,o=screen.orientation,a=((o?o.angle:window.orientation||0)+360)%360,flat=Math.cos(b)*Math.sin(g);
+ lean=Math.asin(clamp(a==90?Math.sin(b):a==270?-Math.sin(b):a==180?-flat:flat,-1,1))/r;const d=lean-lean0;tiltX=clamp(Math.sign(d)*Math.max(0,Math.abs(d)-1.5)*S.set.tiltS/20,-1,1)});
+const tiltOn=()=>S.set.tilt&&tiltSeen&&ptr.touch;
 
 /* ---------- starting a cast ---------- */
 const boatP=k=>(BOATS.find(b=>b.id==S.boat).p[k]||0);
@@ -50,12 +54,12 @@ function bits(x,y,cols,n=12,sp=300,grav=700){for(let i=0;i<n;i++){const a=Math.r
 function rumble(n){if(S.set.shake)shake=Math.max(shake,n)}
 
 function spotApe(x,y){const a=G.ape;if(!a||a.seen||Math.hypot(x-a.x,y-(sc(0)-95))>90)return false;a.seen=1;S.ape++;const v=G.area.base*20;S.money+=v;S.earned+=v;save();talk('Cousin Ricky was RIGHT!');pop(a.x,sc(0)-215,'SKUNK APE! +'+money(v),'#8aff8a',34);Snd.play('chest');return true}
-function doCast(){if(G.phase!='ready')return;G.phase='cast';G.t=0;Snd.play('cast');talk(pick(SAY.cast))}
+function doCast(){if(G.phase!='ready')return;lean0=clamp(lean,-25,25);tiltX=0;G.phase='cast';G.t=0;Snd.play('cast');talk(pick(SAY.cast))}
 const sc=y=>y-G.cam;
 function drilling(){return G.fuel>0&&G.stun<=0&&(drillId!=null||keys[' ']||(ptr.down&&!ptr.touch))}
 function steer(dt){const h=G.hook,mx=330*G.g.steer;let want;
  const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
- if(kx){want=kx*mx;ptr.moved=false}else if(S.set.tilt&&ptr.touch)want=tiltX*mx*1.3;else if(ptr.moved)want=clamp((ptr.x-h.x)*9,-mx,mx);else want=0;
+ if(kx){want=kx*mx;ptr.moved=false}else if(tiltOn())want=tiltX*mx*1.3;else if(ptr.moved)want=clamp((ptr.x-h.x)*9,-mx,mx);else want=0;
  h.vx+=(want-h.vx)*Math.min(1,dt*12);
  const a=G.area;if(a.gust&&h.y>300){G.gustIn-=dt;if(G.gustIn<=0){G.gustIn=7+Math.random()*4;G.gust=1.7;G.gd=Math.random()<.5?-1:1;pop(W/2,H*.2,a.gust,'#fff',40);Snd.play('thunder');rumble(5)}}
  let push=0;if(G.gust>0){G.gust-=dt;push=(a.wobble?Math.sin(T*7)*300:G.gd*190)/G.g.steer}
@@ -212,8 +216,8 @@ function hud(){const p=G.phase,x0=Math.max(14,LX),w=Math.min(LW,W-28),top=14;
  if(p=='dive'||p=='reel'){const n=Math.max(0,Math.round(G.hook.y/PX));txt(ctx,n+' ft',W/2,top+26,48);
   bar(x0,top+58,w*.47,24,G.slots/G.g.cap,G.slots>=G.g.cap?'#ff6a3a':'#6ac04a',`STRINGER ${G.slots}/${G.g.cap}`);bar(x0+w*.53,top+58,w*.47,24,G.fuel/G.g.fuel,'#f0a020','DRILL');if(p=='dive')txt(ctx,'BUMPS LEFT: '+G.bumps,W/2,top+100,20,G.bumps?'#8ae0ff':'#ff9a80');
   if(ptr.touch&&G.fuel>0){const b=drillBtn();ctx.globalAlpha=.85;P(ctx,drillId!=null?'#ffcf30':'#e8762a',ell(b.x,b.y,b.r,b.r),6);txt(ctx,'DRILL',b.x,b.y,28);ctx.globalAlpha=1}
-  if(!G.vs&&S.casts<3){const s=p=='dive'?(ptr.touch?'DRAG to steer. DODGE everything!':'MOVE THE MOUSE to steer. DODGE everything!'):'NOW GRAB \'EM ALL!',q=ptr.touch?'Hold DRILL to bust through':'Hold click or SPACE to drill through';if(G.t<4){txt(ctx,s,W/2,H*.58,Math.min(32,W/23));if(p=='dive')txt(ctx,q,W/2,H*.58+38,Math.min(24,W/24),'#ffe060')}}}
- if(p=='ready'){txt(ctx,G.area.name.toUpperCase(),W/2,top+76,Math.min(50,W/11),'#ffe060');txt(ctx,`String reaches ${G.lim} of ${G.area.depth} ft`,W/2,top+116,23);const q=1+Math.sin(T*5)*.04;ctx.save();ctx.translate(W/2,H*.86);ctx.scale(q,q);txt(ctx,ptr.touch?'TAP TO CAST!':'CLICK TO CAST!',0,0,54);ctx.restore()}
+  if(!G.vs&&S.casts<3){const s=p=='dive'?(tiltOn()?'TILT to steer. DODGE everything!':ptr.touch?'DRAG to steer. DODGE everything!':'MOVE THE MOUSE to steer. DODGE everything!'):'NOW GRAB \'EM ALL!',q=tiltOn()?'Hold anywhere to drill through':ptr.touch?'Hold DRILL to bust through':'Hold click or SPACE to drill through';if(G.t<4){txt(ctx,s,W/2,H*.58,Math.min(32,W/23));if(p=='dive')txt(ctx,q,W/2,H*.58+38,Math.min(24,W/24),'#ffe060')}}}
+ if(p=='ready'){if(tiltOn()){const w=200,y=H*.955;P(ctx,'#2a1c12',box(W/2-w/2,y-9,w,18,9),4);P(ctx,'#ffd040',ell(W/2+clamp(lean/20*S.set.tiltS,-1,1)*(w/2-10),y,13,13),4);txt(ctx,'TILT',W/2,y-26,20)}txt(ctx,G.area.name.toUpperCase(),W/2,top+76,Math.min(50,W/11),'#ffe060');txt(ctx,`String reaches ${G.lim} of ${G.area.depth} ft`,W/2,top+116,23);const q=1+Math.sin(T*5)*.04;ctx.save();ctx.translate(W/2,H*.86);ctx.scale(q,q);txt(ctx,ptr.touch?'TAP TO CAST!':'CLICK TO CAST!',0,0,54);ctx.restore()}
  if(p=='fling'){txt(ctx,money(G.money),W/2,top+30,54,'#ffe060');bar(W/2-130,top+66,260,24,G.yee,G.yeeT>0?'#ffcf30':'#d8562a',G.yeeT>0?'HOLD MY BEER! x2':'YEEHAW');if(G.combo>1)txt(ctx,G.combo+'x',W/2,top+124,44,'#7af0ff');
   if(!G.vs&&S.casts<3&&G.t<5){txt(ctx,ptr.touch?'SWIPE TO CHOP!':'HOLD CLICK AND SWIPE TO CHOP!',W/2,H*.5,Math.min(38,W/14));txt(ctx,'Dynamite burns your supper',W/2,H*.5+40,Math.min(24,W/21),'#ffb080')}}
  for(const o of G.pops){ctx.globalAlpha=clamp((1.1-o.t)*3,0,1);const s=Math.min(o.size,o.size*(W-20)/Math.max(1,o.s.length*o.size*.52)),k=o.t<.12?.5+o.t*5:1.05;ctx.save();ctx.translate(clamp(o.x,Math.min(W/2,o.s.length*s*.25+6),Math.max(W/2,W-o.s.length*s*.25-6)),o.y-o.t*46);ctx.scale(k,k);txt(ctx,o.s,0,0,s,o.col);ctx.restore()}ctx.globalAlpha=1;

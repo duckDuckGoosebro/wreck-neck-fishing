@@ -32,7 +32,7 @@ const tiltOn=()=>S.set.tilt&&tiltSeen&&ptr.touch;
 
 /* ---------- starting a cast ---------- */
 const boatP=k=>(BOATS.find(b=>b.id==S.boat).p[k]||0);
-function gear(vs){ if(vs)return{line:99,cap:18,barb:3,blade:3,speed:1.7,fuel:175,steer:1.5,bait:.3,bumps:5,cash:1,barn:.1,yee:7,dojo:1,pit:1,loot:1,boat:'jon'};
+function gear(vs){ if(vs)return{line:99,cap:18,barb:3,blade:3,speed:1.7,fuel:100,steer:1.5,bait:.3,bumps:5,cash:1,barn:.1,yee:7,dojo:1,pit:1,loot:1,boat:'jon'};
  const u=S.up,c=k=>S.camp[k]||0;return{line:lineFt(u.line),cap:capOf(u.cap)+boatP('cap'),barb:u.barb,blade:u.blade,speed:1+u.motor*.14+boatP('speed'),fuel:fuelOf(u.drill),dia:u.drill>=8,steer:1+u.weight*.12,bumps:1+u.weight,bait:u.bait*.1,cash:(1+u.blade*.08)*(1+c('shack')*.12)*(1+boatP('cash')),barn:c('barn')*.08,yee:5+c('still')*1.5,dojo:c('dojo'),pit:c('pit'),loot:1+c('outhouse')*.3,boat:S.boat}}
 function startTrip(vs){
  const area=vs?AREAS.find(a=>a.id==vs.area):AREAS.find(a=>a.id==S.area),g=gear(vs),lim=Math.min(vs?Math.min(300,area.depth):g.line,area.depth);
@@ -219,7 +219,7 @@ function drawAir(){const f=2;
 function bar(x,y,w,h,v,col,label){P(ctx,'#2a1c12',box(x,y,w,h,h/2),4);if(v>0)P(ctx,col,box(x+2,y+2,Math.max(h-4,(w-4)*clamp(v,0,1)),h-4,(h-4)/2),0);txt(ctx,label,x+w/2,y+h/2,h*.62,'#fff','center',4)}
 function hud(){const p=G.phase,x0=Math.max(14,LX),w=Math.min(LW,W-28),top=14;
  if(p=='dive'||p=='reel'){const n=Math.max(0,Math.round(G.hook.y/PX));txt(ctx,n+' ft',W/2,top+26,48);
-  bar(x0,top+58,w*.47,24,G.slots/G.g.cap,G.slots>=G.g.cap?'#ff6a3a':'#6ac04a',`STRINGER ${G.slots}/${G.g.cap}`);bar(x0+w*.53,top+58,w*.47,24,G.fuel/G.g.fuel,G.fuel<30?'#ff4a30':'#f0a020',`FUEL ${Math.ceil(G.fuel)}L${!G.vs&&S.cans?' +'+S.cans+(S.cans>1?' CANS':' CAN'):''}`);if(p=='dive')txt(ctx,'BUMPS LEFT: '+G.bumps,W/2,top+100,20,G.bumps?'#8ae0ff':'#ff9a80');
+  bar(x0,top+58,w*.47,24,G.slots/G.g.cap,G.slots>=G.g.cap?'#ff6a3a':'#6ac04a',`STRINGER ${G.slots}/${G.g.cap}`);bar(x0+w*.53,top+58,w*.47,24,G.fuel/G.g.fuel,G.fuel<15?'#ff4a30':'#f0a020',`FUEL ${Math.ceil(G.fuel)}L${!G.vs&&S.cans?' +'+S.cans+(S.cans>1?' CANS':' CAN'):''}`);if(p=='dive')txt(ctx,'BUMPS LEFT: '+G.bumps,W/2,top+100,20,G.bumps?'#8ae0ff':'#ff9a80');
   if(ptr.touch&&(G.fuel>0||!G.vs&&S.cans>0&&!G.canned)){const b=drillBtn();ctx.globalAlpha=.85;P(ctx,drillId!=null?'#ffcf30':'#e8762a',ell(b.x,b.y,b.r,b.r),6);txt(ctx,'DRILL',b.x,b.y,28);ctx.globalAlpha=1}
   if(!G.vs&&S.casts<3){const s=p=='dive'?(tiltOn()?'TILT to steer. DODGE everything!':ptr.touch?'DRAG to steer. DODGE everything!':'MOVE THE MOUSE to steer. DODGE everything!'):'NOW GRAB \'EM ALL!',q=tiltOn()?'TAP or HOLD anywhere to drill through':ptr.touch?'TAP or HOLD the DRILL to bust through':'Click or hold (or SPACE) to drill through';if(G.t<4){txt(ctx,s,W/2,H*.58,Math.min(32,W/23));txt(ctx,p=='dive'?q:'DRILL now to hang down there longer',W/2,H*.58+38,Math.min(24,W/24),'#ffe060')}}}
  if(p=='ready'){if(tiltOn()){const w=200,y=H*.955;P(ctx,'#2a1c12',box(W/2-w/2,y-9,w,18,9),4);P(ctx,'#ffd040',ell(W/2+clamp(lean/20*S.set.tiltS,-1,1)*(w/2-10),y,13,13),4);txt(ctx,'TILT',W/2,y-26,20)}txt(ctx,G.area.name.toUpperCase(),W/2,top+76,Math.min(50,W/11),'#ffe060');txt(ctx,`String reaches ${G.lim} of ${G.area.depth} ft`,W/2,top+116,23);const q=1+Math.sin(T*5)*.04;ctx.save();ctx.translate(W/2,H*.86);ctx.scale(q,q);txt(ctx,ptr.touch?'TAP TO CAST!':'CLICK TO CAST!',0,0,54);ctx.restore()}

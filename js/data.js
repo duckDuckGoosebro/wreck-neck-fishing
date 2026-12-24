@@ -246,7 +246,7 @@ const UPG = [
  {id:'weight',name:'Sinkers',max:8,cost:40,g:2.4,ic:'🏋️',d:l=>`Bumps ${l+1} fish aside per dive, steers +${l*12}%`},
  {id:'bait',name:'Better Bait',max:8,cost:70,g:2.6,ic:'🪱',d:l=>'Usin\': '+['bread crust','night crawlers','marshmallows','chicken livers','live shiners','gas station sushi','hot dog brine','Granny\'s casserole','the forbidden nugget'][l]}
 ];
-const lineFt=l=>Math.min(1500,Math.round(110+l*42+l*l*2.82)), capOf=l=>6+l*3, chopOf=l=>1+Math.floor(l/3), fuelOf=l=>100+l*25, BURN=55, CAN=100; // litres, litres a second, litres in a jerry can
+const lineFt=l=>Math.min(1500,Math.round(110+l*42+l*l*2.82)), capOf=l=>6+l*3, chopOf=l=>1+Math.floor(l/3), fuelOf=l=>100+l*25, BURN=85, CAN=50, CANS=3; // litres, litres a second, litres in a jerry can, most you can carry
 const BOATS = [
  {id:'jon',name:'Aluminum Jon Boat',cost:0,d:'Trolling motor, cooler, one good leak.',p:{}},
  {id:'tube',name:'Inner Tube Raft',cost:120,d:'Beer can flag. +10% cash for bravery.',p:{cash:.1}},
